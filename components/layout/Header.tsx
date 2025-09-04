@@ -63,10 +63,11 @@ const Header = () => {
             </Button>
 
             {/* User Account */}
+            <Link href="/login">
             <Button variant="ghost" size="icon">
               <User className="h-5 w-5" />
             </Button>
-
+            </Link>
             {/* Cart */}
             <Link href="/cart">
               <Button variant="ghost" size="icon" className="relative">

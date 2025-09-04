@@ -5,6 +5,7 @@ import { CartProvider } from '@/contexts/CartContext';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
+
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
