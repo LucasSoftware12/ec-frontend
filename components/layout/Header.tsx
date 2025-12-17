@@ -1,17 +1,22 @@
-'use client';
+'use client'
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { Search, ShoppingCart, User, Menu, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { useCart } from '@/contexts/CartContext';
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Search, ShoppingCart, User, Menu, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { useCart } from '@/contexts/CartContext'
+import { useAuthStore } from '@/store/useAuthStore'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 const Header = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const { itemCount } = useCart();
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const { itemCount } = useCart()
+  const { user, isAuthenticated, logout } = useAuthStore()
+  const router = useRouter()
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -45,13 +50,7 @@ const Header = () => {
           <div className="hidden md:flex flex-1 max-w-md mx-6">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                type="search"
-                placeholder="Buscar productos..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
+              <Input type="search" placeholder="Buscar productos..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
             </div>
           </div>
 
@@ -63,30 +62,47 @@ const Header = () => {
             </Button>
 
             {/* User Account */}
-            <Link href="/login">
-            <Button variant="ghost" size="icon">
-              <User className="h-5 w-5" />
-            </Button>
-            </Link>
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <User className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled className="font-medium">
+                    {user?.email}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      logout()
+                      router.push('/login')
+                    }}
+                  >
+                    Cerrar sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link href="/login">
+                <Button variant="ghost" size="icon">
+                  <User className="h-5 w-5" />
+                </Button>
+              </Link>
+            )}
             {/* Cart */}
             <Link href="/cart">
               <Button variant="ghost" size="icon" className="relative">
                 <ShoppingCart className="h-5 w-5" />
-                {itemCount > 0 && (
-                  <Badge className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">
-                    {itemCount}
-                  </Badge>
-                )}
+                {itemCount > 0 && <Badge className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">{itemCount}</Badge>}
               </Button>
             </Link>
 
             {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
               {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </Button>
           </div>
@@ -98,41 +114,19 @@ const Header = () => {
             <div className="flex flex-col space-y-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                <Input
-                  type="search"
-                  placeholder="Buscar productos..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
+                <Input type="search" placeholder="Buscar productos..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
               </div>
               <nav className="flex flex-col space-y-3">
-                <Link
-                  href="/"
-                  className="text-sm font-medium hover:text-blue-600 transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link href="/" className="text-sm font-medium hover:text-blue-600 transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Inicio
                 </Link>
-                <Link
-                  href="/products"
-                  className="text-sm font-medium hover:text-blue-600 transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link href="/products" className="text-sm font-medium hover:text-blue-600 transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Productos
                 </Link>
-                <Link
-                  href="/categories"
-                  className="text-sm font-medium hover:text-blue-600 transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link href="/categories" className="text-sm font-medium hover:text-blue-600 transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Categorías
                 </Link>
-                <Link
-                  href="/about"
-                  className="text-sm font-medium hover:text-blue-600 transition-colors"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link href="/about" className="text-sm font-medium hover:text-blue-600 transition-colors" onClick={() => setIsMenuOpen(false)}>
                   Nosotros
                 </Link>
               </nav>
@@ -141,7 +135,7 @@ const Header = () => {
         )}
       </div>
     </header>
-  );
-};
+  )
+}
 
-export default Header;
+export default Header

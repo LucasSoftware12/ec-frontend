@@ -1,7 +1,9 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from 'react'
+import Link from 'next/link'
+import { useToast } from '@/hooks/use-toast'
+import { useRouter } from 'next/navigation'
 
 export default function RegisterForm() {
   const [formData, setFormData] = useState({
@@ -10,22 +12,89 @@ export default function RegisterForm() {
     email: '',
     password: '',
     confirmPassword: '',
-    acceptTerms: false
-  });
+    acceptTerms: false,
+  })
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+  const router = useRouter()
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
+    const { name, value, type, checked } = e.target
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
+      [name]: type === 'checkbox' ? checked : value,
+    }))
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Lógica de registro aquí
-    console.log('Registrando con:', formData);
-  };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const firstName = formData.firstName.trim()
+    const lastName = formData.lastName.trim()
+    const email = formData.email.trim().toLowerCase()
+    const password = formData.password
+    const confirmPassword = formData.confirmPassword
+    const acceptTerms = formData.acceptTerms
+
+    if (!firstName || !lastName) {
+      toast({ title: 'Nombre inválido', description: 'Completa nombre y apellido', variant: 'destructive' })
+      return
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast({ title: 'Correo inválido', description: 'Ingresa un correo válido', variant: 'destructive' })
+      return
+    }
+    if (!password || password.length < 6) {
+      toast({ title: 'Contraseña débil', description: 'Debe tener al menos 6 caracteres', variant: 'destructive' })
+      return
+    }
+    if (password !== confirmPassword) {
+      toast({ title: 'Contraseñas no coinciden', description: 'Verifica las contraseñas', variant: 'destructive' })
+      return
+    }
+    if (!acceptTerms) {
+      toast({ title: 'Términos y privacidad', description: 'Debes aceptar para continuar', variant: 'destructive' })
+      return
+    }
+
+    const name = `${firstName} ${lastName}`.trim()
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000'
+    setLoading(true)
+    try {
+      const res = await fetch(`${baseUrl}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password, name }),
+        credentials: 'omit',
+      })
+
+      if (!res.ok) {
+        let msg = 'Error en el registro'
+        try {
+          const data = await res.json()
+          msg = data?.message || msg
+        } catch {}
+        toast({ title: 'Registro fallido', description: msg, variant: 'destructive' })
+        return
+      }
+
+      const data = await res.json()
+      const token = data?.accessToken
+      const user = data?.user
+      if (token && user) {
+        sessionStorage.setItem('accessToken', token)
+        toast({ title: 'Registro exitoso', description: `Bienvenido, ${user.name || user.email}` })
+        router.push('/')
+        return
+      }
+      toast({ title: 'Registro incompleto', description: 'Respuesta inválida del servidor', variant: 'destructive' })
+    } catch {
+      toast({ title: 'Error de conexión', description: 'No se pudo contactar al servidor', variant: 'destructive' })
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -133,25 +202,33 @@ export default function RegisterForm() {
           className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
         />
         <label htmlFor="acceptTerms" className="ml-2 block text-sm text-gray-900">
-          Acepto los <Link href="/terms" className="text-blue-600 hover:text-blue-500">términos y condiciones</Link> y la <Link href="/privacy" className="text-blue-600 hover:text-blue-500">política de privacidad</Link>
+          Acepto los{' '}
+          <Link href="/terms" className="text-blue-600 hover:text-blue-500">
+            términos y condiciones
+          </Link>{' '}
+          y la{' '}
+          <Link href="/privacy" className="text-blue-600 hover:text-blue-500">
+            política de privacidad
+          </Link>
         </label>
       </div>
 
       <div>
         <button
           type="submit"
-          className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+          disabled={loading}
+          className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
         >
-          Crear cuenta
+          {loading ? 'Creando...' : 'Crear cuenta'}
         </button>
       </div>
 
       <div className="text-center text-sm text-gray-600">
-        ¿Ya tienes una cuenta?{" "}
+        ¿Ya tienes una cuenta?{' '}
         <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
           Inicia sesión
         </Link>
       </div>
     </form>
-  );
+  )
 }
