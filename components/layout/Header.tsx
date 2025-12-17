@@ -7,16 +7,24 @@ import { Search, ShoppingCart, User, Menu, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { useCart } from '@/contexts/CartContext'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useCartStore } from '@/store/useCartStore'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const { itemCount } = useCart()
+  const { items, getCart } = useCartStore()
   const { user, isAuthenticated, logout } = useAuthStore()
   const router = useRouter()
+
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      getCart()
+    }
+  }, [isAuthenticated, getCart])
+
+  const itemCount = items.reduce((acc, item) => acc + item.quantity, 0)
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

@@ -7,14 +7,14 @@ import { ShoppingCart, Star, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Product } from '@/types/product';
-import { useCart } from '@/contexts/CartContext';
+import { useCartStore } from '@/store/useCartStore';
 
 interface ProductCardProps {
   product: Product;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { addToCart } = useCart();
+  const { addToCart } = useCartStore();
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();

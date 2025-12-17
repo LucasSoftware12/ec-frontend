@@ -25,7 +25,7 @@ export const categories: Category[] = [
 
 export const products: Product[] = [
   {
-    id: 1,
+    id: '1',
     name: 'iPhone 15 Pro',
     description: 'El iPhone más avanzado con chip A17 Pro y cámara de 48MP. Diseño en titanio con pantalla Super Retina XDR.',
     price: 999,
@@ -43,7 +43,7 @@ export const products: Product[] = [
     sale: true,
   },
   {
-    id: 2,
+    id: '2',
     name: 'MacBook Air M2',
     description: 'Ultradelgada y ligera con el poder del chip M2. Perfecta para productividad y creatividad.',
     price: 1199,
@@ -60,7 +60,7 @@ export const products: Product[] = [
     sale: false,
   },
   {
-    id: 3,
+    id: '3',
     name: 'Camiseta Premium',
     description: 'Camiseta de algodón 100% orgánico con corte moderno y acabado premium.',
     price: 45,
@@ -78,7 +78,7 @@ export const products: Product[] = [
     sale: true,
   },
   {
-    id: 4,
+    id: '4',
     name: 'Zapatillas Running Pro',
     description: 'Zapatillas de running profesionales con tecnología de amortiguación avanzada.',
     price: 129,
@@ -95,7 +95,7 @@ export const products: Product[] = [
     sale: false,
   },
   {
-    id: 5,
+    id: '5',
     name: 'Lámpara de Mesa Moderna',
     description: 'Lámpara de mesa con diseño minimalista y luz LED regulable.',
     price: 89,
@@ -113,7 +113,7 @@ export const products: Product[] = [
     sale: true,
   },
   {
-    id: 6,
+    id: '6',
     name: 'Auriculares Inalámbricos',
     description: 'Auriculares premium con cancelación de ruido activa y 30 horas de batería.',
     price: 249,

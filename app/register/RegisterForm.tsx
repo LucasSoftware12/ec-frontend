@@ -57,16 +57,13 @@ export default function RegisterForm() {
     }
 
     const name = `${firstName} ${lastName}`.trim()
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000'
+
     setLoading(true)
     try {
-      const res = await fetch(`${baseUrl}/auth/register`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}/auth/register`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, name }),
-        credentials: 'omit',
       })
 
       if (!res.ok) {

@@ -5,10 +5,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Trash2, Plus, Minus, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCart } from '@/contexts/CartContext';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function CartPage() {
-  const { items, total, updateQuantity, removeFromCart } = useCart();
+  const { items, total, updateQuantity, removeFromCart } = useCartStore();
 
   if (items.length === 0) {
     return (
