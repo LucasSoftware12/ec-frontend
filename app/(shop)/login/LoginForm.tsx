@@ -18,6 +18,26 @@ export default function LoginForm() {
   })
   const [isLoading, setIsLoading] = useState(false)
 
+  const ensureCsrfToken = () => {
+    const existing = Cookies.get('csrf_token')
+    if (!existing && typeof window !== 'undefined') {
+      const arr = new Uint8Array(16)
+      crypto.getRandomValues(arr)
+      const token = Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('')
+      Cookies.set('csrf_token', token, {
+        sameSite: 'Strict',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+      })
+    }
+  }
+
+  // Preparar CSRF al montar
+  useState(() => {
+    ensureCsrfToken()
+    return undefined
+  })
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData((prev) => ({
@@ -31,9 +51,10 @@ export default function LoginForm() {
     setIsLoading(true)
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}/auth/login`, {
+      const csrf = Cookies.get('csrf_token') || ''
+      const res = await fetch(`/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
         body: JSON.stringify(formData),
       })
 
@@ -41,20 +62,15 @@ export default function LoginForm() {
       console.log('[Login] Response data:', data)
 
       if (!res.ok) {
-        throw new Error(data.message || 'Error al iniciar sesión')
+        // Mensajes claros por estado
+        if (res.status === 401) throw new Error('Credenciales incorrectas')
+        if (res.status === 403) throw new Error('Verificación CSRF fallida. Actualiza la página e inténtalo nuevamente.')
+        if (res.status >= 500) throw new Error('Problema en el servidor. Intenta más tarde.')
+        throw new Error(data.error || 'Error al iniciar sesión')
       }
 
       // Actualizar estado global con Zustand
       if (data.accessToken && data.user) {
-        // Guardar cookie para middleware con configuración explícita
-        console.log('[Login] Setting cookie and updating store')
-        Cookies.set('auth_token', data.accessToken, {
-          expires: 1,
-          path: '/',
-          sameSite: 'Lax',
-          secure: process.env.NODE_ENV === 'production',
-        })
-
         login(data.user, data.accessToken)
 
         toast({
@@ -76,7 +92,10 @@ export default function LoginForm() {
       toast({
         variant: 'destructive',
         title: 'Error de inicio de sesión',
-        description: error.message || 'Credenciales incorrectas o error del servidor.',
+        description:
+          error?.message?.includes('fetch') || error?.message?.includes('NetworkError')
+            ? 'Problema de conexión. Verifica tu red e inténtalo nuevamente.'
+            : error.message || 'Credenciales incorrectas o error del servidor.',
       })
     } finally {
       setIsLoading(false)
@@ -145,7 +164,7 @@ export default function LoginForm() {
       <div>
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || !formData.email || !formData.password}
           className="group relative w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {isLoading ? (
