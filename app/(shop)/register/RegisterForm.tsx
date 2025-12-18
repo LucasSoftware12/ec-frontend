@@ -4,8 +4,11 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useToast } from '@/hooks/use-toast'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/useAuthStore'
+import Cookies from 'js-cookie'
 
 export default function RegisterForm() {
+  const login = useAuthStore((state) => state.login)
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -80,7 +83,11 @@ export default function RegisterForm() {
       const token = data?.accessToken
       const user = data?.user
       if (token && user) {
-        sessionStorage.setItem('accessToken', token)
+        // Guardar cookie
+        Cookies.set('auth_token', token, { expires: 1 })
+        // Actualizar store
+        login(user, token)
+
         toast({ title: 'Registro exitoso', description: `Bienvenido, ${user.name || user.email}` })
         router.push('/')
         return

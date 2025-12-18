@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
 import { Loader2 } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
+import Cookies from 'js-cookie'
 
 export default function LoginForm() {
   const router = useRouter()
@@ -37,6 +38,7 @@ export default function LoginForm() {
       })
 
       const data = await res.json()
+      console.log('[Login] Response data:', data)
 
       if (!res.ok) {
         throw new Error(data.message || 'Error al iniciar sesión')
@@ -44,17 +46,32 @@ export default function LoginForm() {
 
       // Actualizar estado global con Zustand
       if (data.accessToken && data.user) {
+        // Guardar cookie para middleware con configuración explícita
+        console.log('[Login] Setting cookie and updating store')
+        Cookies.set('auth_token', data.accessToken, {
+          expires: 1,
+          path: '/',
+          sameSite: 'Lax',
+          secure: process.env.NODE_ENV === 'production',
+        })
+
         login(data.user, data.accessToken)
+
+        toast({
+          title: '¡Bienvenido de nuevo!',
+          description: 'Has iniciado sesión correctamente.',
+        })
+
+        // Redirección basada en rol
+        console.log(`[Login] User role: ${data.user.role}. Redirecting...`)
+        if (data.user.role === 'ADMIN') {
+          router.push('/admin')
+        } else {
+          router.push('/')
+        }
       } else {
         throw new Error('Respuesta del servidor incompleta')
       }
-
-      toast({
-        title: '¡Bienvenido de nuevo!',
-        description: 'Has iniciado sesión correctamente.',
-      })
-
-      router.push('/')
     } catch (error: any) {
       toast({
         variant: 'destructive',

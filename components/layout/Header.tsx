@@ -73,18 +73,25 @@ const Header = () => {
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" className="relative hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Menú de usuario">
                     <User className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem disabled className="font-medium">
+                  <DropdownMenuItem disabled className="font-medium opacity-100">
                     {user?.email}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  {user?.role === 'ADMIN' && (
+                    <DropdownMenuItem onClick={() => router.push('/admin')} className="cursor-pointer">
+                      Panel de Administración
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
+                    className="text-red-600 cursor-pointer focus:text-red-600 focus:bg-red-50"
                     onClick={() => {
                       logout()
                       router.push('/login')
@@ -96,8 +103,9 @@ const Header = () => {
               </DropdownMenu>
             ) : (
               <Link href="/login">
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" className="gap-2 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Iniciar sesión">
                   <User className="h-5 w-5" />
+                  <span className="hidden md:inline font-medium">Iniciar Sesión</span>
                 </Button>
               </Link>
             )}
