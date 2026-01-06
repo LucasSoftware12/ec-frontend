@@ -1,15 +1,15 @@
-'use client';
+'use client'
 
-import { LucideIcon } from 'lucide-react';
+import { LucideIcon } from 'lucide-react'
 
 interface StatCardProps {
-  title: string;
-  value: string;
-  trend: string;
-  trendUp: boolean;
-  icon?: LucideIcon;
-  iconBgColor?: string;
-  iconColor?: string;
+  title: string
+  value: string
+  trend: string
+  trendUp: boolean
+  icon?: LucideIcon
+  iconBgColor?: string
+  iconColor?: string
 }
 
 export const StatCard = ({ title, value, trend, trendUp, icon: Icon, iconBgColor, iconColor }: StatCardProps) => {
@@ -26,13 +26,11 @@ export const StatCard = ({ title, value, trend, trendUp, icon: Icon, iconBgColor
           </div>
         )}
       </div>
-      
+
       <div className="flex items-center gap-2 mt-4">
-        <span className={`text-sm font-semibold ${trendUp ? 'text-green-500' : 'text-red-500'}`}>
-          {trend}
-        </span>
+        <span className={`text-sm font-semibold ${trendUp ? 'text-green-500' : 'text-red-500'}`}>{trend}</span>
         <span className="text-xs text-gray-400">vs semana anterior</span>
       </div>
     </div>
-  );
-};
+  )
+}

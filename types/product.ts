@@ -7,7 +7,9 @@ export interface Product {
   image: string;
   images: string[];
   category: string;
+  categoryId?: string;
   stock: number;
+  isActive?: boolean;
   rating: number;
   reviews: number;
   featured: boolean;

@@ -31,10 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: message }, { status })
     }
 
-    const response = NextResponse.json(
-      { user: data.user, accessToken: data.accessToken },
-      { status: 200 }
-    )
+    const response = NextResponse.json({ user: data.user, accessToken: data.accessToken }, { status: 200 })
 
     response.cookies.set('auth_token', data.accessToken, {
       httpOnly: true,
@@ -49,4 +46,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Error de conexión con el servidor' }, { status: 502 })
   }
 }
-

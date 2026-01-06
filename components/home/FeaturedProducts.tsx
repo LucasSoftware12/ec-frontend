@@ -2,10 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import ProductCard from '@/components/products/ProductCard';
-import { products } from '@/data/products';
+import { ProductService } from '@/services/product.service';
 
-const FeaturedProducts = () => {
-  const featuredProducts = products.filter(product => product.featured);
+const FeaturedProducts = async () => {
+  const { products } = await ProductService.getAll();
+  // Filter featured products or just take the first 4 if 'featured' flag is not reliable yet
+  const featuredProducts = products.slice(0, 4); 
 
   return (
     <section className="py-16 bg-background">
@@ -21,6 +23,11 @@ const FeaturedProducts = () => {
           {featuredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
+          {featuredProducts.length === 0 && (
+            <div className="col-span-full text-center text-muted-foreground">
+              Cargando productos destacados...
+            </div>
+          )}
         </div>
 
         <div className="text-center mt-12">

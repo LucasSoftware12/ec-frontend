@@ -29,9 +29,7 @@ describe('LoginForm integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
     await waitFor(() => {
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: expect.any(String), variant: 'destructive' })
-      )
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.any(String), variant: 'destructive' }))
     })
   })
 
@@ -52,4 +50,3 @@ describe('LoginForm integration', () => {
     })
   })
 })
-

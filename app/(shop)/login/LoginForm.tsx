@@ -23,7 +23,9 @@ export default function LoginForm() {
     if (!existing && typeof window !== 'undefined') {
       const arr = new Uint8Array(16)
       crypto.getRandomValues(arr)
-      const token = Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('')
+      const token = Array.from(arr)
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
       Cookies.set('csrf_token', token, {
         sameSite: 'Strict',
         secure: process.env.NODE_ENV === 'production',
