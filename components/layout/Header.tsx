@@ -85,8 +85,8 @@ const Header = () => {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   {user?.role === 'ADMIN' && (
-                    <DropdownMenuItem onClick={() => router.push('/admin')} className="cursor-pointer">
-                      Panel de Administración
+                    <DropdownMenuItem onClick={() => router.push('/admin/orders')} className="cursor-pointer">
+                      Administración de Pedidos
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />

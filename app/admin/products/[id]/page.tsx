@@ -31,17 +31,12 @@ const productSchema = z.object({
   categoryId: z.string().min(1, 'Selecciona una categoría'),
 })
 
-export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-  // Unwrap params using React.use() as recommended in Next.js 15+ (or await if async component, but this is client component so we use promise unwrapping pattern or hook)
-  // Actually params in client components are promises in newer Next.js versions but often passed as props.
-  // Let's use the hook pattern `use(params)` if available or just await it if we can.
-  // Since it's a client component, we should treat params as a Promise.
+export default function EditProductPage({ params }: { params: { id: string } }) {
+  // In Next.js 13, params is an object, not a promise.
+  const unwrappedParams = params
 
-  const [unwrappedParams, setUnwrappedParams] = useState<{ id: string } | null>(null)
-
-  useEffect(() => {
-    params.then(setUnwrappedParams)
-  }, [params])
+  // We remove the useEffect that tries to unwrap it as a promise
+  // and simply use the object directly.
 
   const router = useRouter()
   const { toast } = useToast()

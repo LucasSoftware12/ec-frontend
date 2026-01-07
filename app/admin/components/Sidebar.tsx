@@ -7,7 +7,7 @@ import { LayoutDashboard, ShoppingCart, Package, Users, FileText, Percent, Setti
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'Panel de Control', href: '/admin' },
-  { icon: ShoppingCart, label: 'Pedidos', href: '/admin/orders' },
+  { icon: ShoppingCart, label: 'Órdenes', href: '/admin/orders' },
   { icon: Package, label: 'Productos', href: '/admin/products' },
   { icon: Users, label: 'Clientes', href: '/admin/customers' },
   { icon: FileText, label: 'Reportes', href: '/admin/reports' },

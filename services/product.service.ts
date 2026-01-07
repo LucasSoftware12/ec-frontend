@@ -139,7 +139,7 @@ export const ProductService = {
 
   async create(productData: any): Promise<Product | null> {
     try {
-      const token = Cookies.get('auth_token')
+      const token = useAuthStore.getState().accessToken
       const response = await fetch(`${API_URL}/product`, {
         method: 'POST',
         headers: {
@@ -163,7 +163,7 @@ export const ProductService = {
 
   async update(id: string, productData: any): Promise<Product | null> {
     try {
-      const token = Cookies.get('auth_token')
+      const token = useAuthStore.getState().accessToken
       const response = await fetch(`${API_URL}/product/${id}`, {
         method: 'PUT',
         headers: {
