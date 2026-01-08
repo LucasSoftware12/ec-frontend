@@ -61,7 +61,6 @@ export default function LoginForm() {
       })
 
       const data = await res.json()
-      console.log('[Login] Response data:', data)
 
       if (!res.ok) {
         // Mensajes claros por estado
@@ -81,7 +80,6 @@ export default function LoginForm() {
         })
 
         // Redirección basada en rol
-        console.log(`[Login] User role: ${data.user.role}. Redirecting...`)
         if (data.user.role === 'ADMIN') {
           router.push('/admin')
         } else {

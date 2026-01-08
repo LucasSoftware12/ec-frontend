@@ -10,7 +10,6 @@ export default function ForgotPassword() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Lógica de recuperación de contraseña aquí
-    console.log('Solicitando recuperación para:', email);
     setIsSubmitted(true);
   };
 

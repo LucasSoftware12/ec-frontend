@@ -6,12 +6,9 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get('auth_token')?.value
   const { pathname } = request.nextUrl
 
-  console.log(`[Middleware] Path: ${pathname}, Token present: ${!!token}`)
-
   // 1. Rutas protegidas de Admin
   if (pathname.startsWith('/admin')) {
     if (!token) {
-      console.log('[Middleware] No token for admin route, redirecting to login')
       return NextResponse.redirect(new URL('/login', request.url))
     }
 
@@ -19,10 +16,8 @@ export function middleware(request: NextRequest) {
       const payload = decodeJwt(token)
       // Asumimos que el backend envía 'role' en el payload
       const role = (payload.role as string) || 'USER'
-      console.log(`[Middleware] Admin route access attempt. Role: ${role}`)
 
       if (role !== 'ADMIN') {
-        console.log('[Middleware] Insufficient permissions, redirecting to home')
         // Usuario logueado pero sin permisos -> Redirigir a tienda
         return NextResponse.redirect(new URL('/', request.url))
       }
