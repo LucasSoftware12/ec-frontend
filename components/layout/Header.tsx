@@ -84,6 +84,9 @@ const Header = () => {
                     {user?.email}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => router.push('/orders')} className="cursor-pointer">
+                    Mis Órdenes
+                  </DropdownMenuItem>
                   {user?.role === 'ADMIN' && (
                     <DropdownMenuItem onClick={() => router.push('/admin/orders')} className="cursor-pointer">
                       Administración de Pedidos
@@ -103,9 +106,8 @@ const Header = () => {
               </DropdownMenu>
             ) : (
               <Link href="/login">
-                <Button variant="ghost" className="gap-2 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Iniciar sesión">
+                <Button variant="ghost" size="icon" className="hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Iniciar sesión">
                   <User className="h-5 w-5" />
-                  <span className="hidden md:inline font-medium">Iniciar Sesión</span>
                 </Button>
               </Link>
             )}

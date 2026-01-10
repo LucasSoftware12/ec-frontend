@@ -5,6 +5,7 @@ export interface OrderItem {
   orderId: string;
   sku: string;
   name: string;
+  image?: string;
   unitPrice: number;
   quantity: number;
   total: number;

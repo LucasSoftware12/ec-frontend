@@ -35,12 +35,12 @@ const Hero = () => {
                 </Link>
                 <Link href="/categories">
                   <Button
-                    variant="outline"
-                    size="lg"
-                    className="border-white text-white hover:bg-white hover:text-blue-600 text-lg px-8"
-                  >
-                    Ver Categorías
-                  </Button>
+            variant="outline"
+            size="lg"
+            className="border-blue-600 text-blue-600 hover:bg-blue-50 text-lg px-8"
+          >
+            Ver Categorías
+          </Button>
                 </Link>
               </div>
             </div>

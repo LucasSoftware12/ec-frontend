@@ -40,6 +40,7 @@ export interface ProductParams {
   search?: string
   categoryId?: string
   isActive?: boolean | 'all'
+  deleted?: boolean
 }
 
 export const ProductService = {
@@ -51,6 +52,7 @@ export const ProductService = {
       if (params.search) query.append('search', params.search)
       if (params.categoryId) query.append('categoryId', params.categoryId)
       if (params.isActive !== undefined) query.append('isActive', params.isActive.toString())
+      if (params.deleted) query.append('deleted', 'true')
 
       const response = await fetch(`${API_URL}/product?${query.toString()}`, {
         cache: 'no-store', // Disable cache for real-time updates
@@ -78,6 +80,9 @@ export const ProductService = {
           categoryId: item.categoryId,
           stock: typeof item.stock === 'number' ? item.stock : 10,
           isActive: item.isActive,
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt,
+          deletedAt: item.deletedAt,
           rating: 4.5,
           reviews: 0,
           featured: false,
@@ -205,6 +210,27 @@ export const ProductService = {
     } catch (error) {
       console.error('Error deleting product:', error)
       return { success: false, message: 'Error de conexión' }
+    }
+  },
+
+  async restore(id: string): Promise<void> {
+    try {
+      const token = useAuthStore.getState().accessToken
+      const response = await fetch(`${API_URL}/product/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isActive: true }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to restore product')
+      }
+    } catch (error) {
+      console.error('Error restoring product:', error)
+      throw error
     }
   },
 }

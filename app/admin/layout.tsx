@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Package, Users, ShoppingCart, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Package, Users, ShoppingCart, LogOut, Menu, X, Layers } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useRouter } from 'next/navigation'
 
@@ -29,6 +29,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       title: 'Productos',
       href: '/admin/products',
       icon: Package,
+    },
+    {
+      title: 'Categorías',
+      href: '/admin/categories',
+      icon: Layers,
     },
     {
       title: 'Usuarios',

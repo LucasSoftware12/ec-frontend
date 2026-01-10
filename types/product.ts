@@ -10,6 +10,9 @@ export interface Product {
   categoryId?: string;
   stock: number;
   isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  deletedAt?: string;
   rating: number;
   reviews: number;
   featured: boolean;

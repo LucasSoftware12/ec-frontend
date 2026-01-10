@@ -9,8 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { MoreHorizontal, Pencil, Trash, Eye, Plus, Search, ChevronLeft, ChevronRight, AlertTriangle, Download } from 'lucide-react'
+import { MoreHorizontal, Pencil, Trash, Eye, Plus, Search, ChevronLeft, ChevronRight, AlertTriangle, Download, RefreshCcw } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ProductService, ProductParams } from '@/services/product.service'
 import { Product } from '@/types/product'
 import { useToast } from '@/hooks/use-toast'
@@ -30,18 +31,23 @@ export default function AdminProductTable() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string>('all')
   const [status, setStatus] = useState<string>('all')
+  const [activeTab, setActiveTab] = useState('active')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false)
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
   const fetchProducts = async () => {
     setLoading(true)
     try {
+      const isActiveParam = activeTab === 'deleted' ? undefined : status === 'all' ? 'all' : status === 'active'
       const params: ProductParams = {
         page,
         limit: 10,
         search: search || undefined,
         categoryId: category !== 'all' ? category : undefined,
-        isActive: status === 'all' ? 'all' : status === 'active',
+        isActive: isActiveParam,
+        deleted: activeTab === 'deleted',
       }
 
       const data = await ProductService.getAll(params)
@@ -59,27 +65,58 @@ export default function AdminProductTable() {
     }
   }
 
+  const handleViewDetails = (product: Product) => {
+    setSelectedProduct(product)
+    setDetailsDialogOpen(true)
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchProducts()
     }, 500)
     return () => clearTimeout(timer)
-  }, [page, search, category, status])
+  }, [page, search, category, status, activeTab])
 
   const handleDeleteClick = (id: string) => {
     setDeleteId(id)
     setDeleteDialogOpen(true)
   }
 
+  const handleRestore = async (id: string) => {
+    try {
+      await ProductService.restore(id)
+      toast({
+        title: 'Producto restaurado',
+        description: 'El producto ha sido activado nuevamente',
+      })
+      fetchProducts()
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'No se pudo restaurar el producto',
+      })
+    }
+  }
+
   const confirmDelete = async (type: 'logical' | 'physical') => {
     if (!deleteId) return
 
+    // If we are in deleted tab, default to physical delete if logical was requested but that doesn't make sense
+    // Actually, AdminUserTable logic: if deleted tab -> hard delete. if active tab -> soft delete.
+    // AdminProductTable confirmDelete is called with explicit type by the Dialog currently (I need to check Dialog)
+    // I should update confirmDelete to ignore type param and rely on activeTab if I change the Dialog,
+    // OR keep it flexible.
+    // Let's adapt it to use activeTab logic if type is not strictly provided, or just override.
+
+    const finalType = activeTab === 'deleted' ? 'physical' : 'logical'
+
     try {
-      const result = await ProductService.delete(deleteId, type)
+      const result = await ProductService.delete(deleteId, finalType)
       if (result.success) {
         toast({
           title: 'Producto eliminado',
-          description: `El producto ha sido eliminado ${type === 'logical' ? 'lógicamente' : 'físicamente'}`,
+          description: `El producto ha sido eliminado ${finalType === 'logical' ? 'lógicamente' : 'físicamente'}`,
         })
         fetchProducts()
       } else {
@@ -172,131 +209,199 @@ export default function AdminProductTable() {
         </Select>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-lg border overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[80px]">Imagen</TableHead>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Categoría</TableHead>
-              <TableHead>Precio</TableHead>
-              <TableHead>Stock</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
+      <Tabs defaultValue="active" value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="active">Activos</TabsTrigger>
+          <TabsTrigger value="deleted">Papelera</TabsTrigger>
+        </TabsList>
+
+        {/* Table */}
+        <div className="bg-white rounded-lg border overflow-hidden">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10">
-                  Cargando...
-                </TableCell>
+                <TableHead className="w-[80px]">Imagen</TableHead>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Categoría</TableHead>
+                <TableHead>Precio</TableHead>
+                <TableHead>Stock</TableHead>
+                <TableHead>Estado</TableHead>
+                {activeTab === 'deleted' && <TableHead>Eliminado En</TableHead>}
+                {activeTab !== 'deleted' && <TableHead>Fecha Creación</TableHead>}
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
-            ) : products.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center py-10">
-                  No se encontraron productos
-                </TableCell>
-              </TableRow>
-            ) : (
-              products.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell>
-                    <div className="relative w-12 h-12 rounded-md overflow-hidden">
-                      <Image src={product.image} alt={product.name} fill className="object-cover" />
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    <div className="flex flex-col">
-                      <span>{product.name}</span>
-                      <span className="text-xs text-gray-500 truncate max-w-[200px]">{product.description}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">
-                      {product.category}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>${product.price.toFixed(2)}</TableCell>
-                  <TableCell>
-                    <span className={product.stock < 10 ? 'text-red-600 font-medium' : 'text-green-600'}>{product.stock}</span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={product.isActive ? 'default' : 'secondary'}>{product.isActive ? 'Activo' : 'Inactivo'}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menú</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => router.push(`/product/${product.id}`)}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.id}`)}>
-                          <Pencil className="mr-2 h-4 w-4" /> Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteClick(product.id)}>
-                          <Trash className="mr-2 h-4 w-4" /> Eliminar
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-10">
+                    Cargando...
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : products.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-10">
+                    No se encontraron productos
+                  </TableCell>
+                </TableRow>
+              ) : (
+                products.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell>
+                      <div className="relative w-12 h-12 rounded-md overflow-hidden">
+                        <Image src={product.image} alt={product.name} fill className="object-cover" />
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex flex-col">
+                        <span>{product.name}</span>
+                        <span className="text-xs text-gray-500 truncate max-w-[200px]">{product.description}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="capitalize">
+                        {product.category}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>${product.price.toFixed(2)}</TableCell>
+                    <TableCell>
+                      <span className={product.stock < 10 ? 'text-red-600 font-medium' : 'text-green-600'}>{product.stock}</span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={product.isActive ? 'default' : 'secondary'}>{product.isActive ? 'Activo' : 'Inactivo'}</Badge>
+                    </TableCell>
+                    {activeTab === 'deleted' && <TableCell>{product.deletedAt ? new Date(product.deletedAt).toLocaleDateString() : '-'}</TableCell>}
+                    {activeTab !== 'deleted' && <TableCell>{product.createdAt ? new Date(product.createdAt).toLocaleDateString() : '-'}</TableCell>}
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                          {activeTab === 'active' ? (
+                            <>
+                              <DropdownMenuItem onClick={() => handleViewDetails(product)}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => router.push(`/admin/products/${product.id}`)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteClick(product.id)}>
+                                <Trash className="mr-2 h-4 w-4" /> Mover a papelera
+                              </DropdownMenuItem>
+                            </>
+                          ) : (
+                            <>
+                              <DropdownMenuItem onClick={() => handleRestore(product.id)}>
+                                <RefreshCcw className="mr-2 h-4 w-4" /> Restaurar
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteClick(product.id)}>
+                                <Trash className="mr-2 h-4 w-4" /> Eliminar permanentemente
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
 
-        {/* Pagination */}
-        <div className="flex items-center justify-between p-4 border-t">
-          <div className="text-sm text-gray-500">
-            Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} resultados
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm font-medium">
-              Página {page} de {lastPage}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page === lastPage}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+          {/* Pagination */}
+          <div className="flex items-center justify-between p-4 border-t">
+            <div className="text-sm text-gray-500">
+              Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} resultados
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium">
+                Página {page} de {lastPage}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page === lastPage}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      </Tabs>
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Eliminar Producto</DialogTitle>
-            <DialogDescription>¿Cómo deseas eliminar este producto?</DialogDescription>
+            <DialogTitle>{activeTab === 'deleted' ? '¿Eliminar permanentemente?' : '¿Mover a papelera?'}</DialogTitle>
+            <DialogDescription>
+              {activeTab === 'deleted'
+                ? 'Esta acción no se puede deshacer. Esto eliminará permanentemente el producto y sus datos asociados.'
+                : 'El producto dejará de ser visible para los clientes pero podrá ser restaurado desde la papelera.'}
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="flex flex-col gap-2 p-4 border rounded-lg bg-orange-50 hover:bg-orange-100 cursor-pointer transition-colors" onClick={() => confirmDelete('logical')}>
-              <div className="font-semibold text-orange-700 flex items-center gap-2">
-                <Eye className="h-4 w-4" /> Borrado Lógico (Recomendado)
-              </div>
-              <p className="text-sm text-orange-600">Marca el producto como inactivo. No se mostrará en la tienda pero se conservará en la base de datos para historiales.</p>
-            </div>
-
-            <div className="flex flex-col gap-2 p-4 border rounded-lg bg-red-50 hover:bg-red-100 cursor-pointer transition-colors" onClick={() => confirmDelete('physical')}>
-              <div className="font-semibold text-red-700 flex items-center gap-2">
-                <Trash className="h-4 w-4" /> Borrado Físico
-              </div>
-              <p className="text-sm text-red-600">Elimina permanentemente el producto y sus datos asociados. Esta acción no se puede deshacer.</p>
-            </div>
-          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               Cancelar
+            </Button>
+            <Button variant="destructive" onClick={() => confirmDelete(activeTab === 'deleted' ? 'physical' : 'logical')}>
+              {activeTab === 'deleted' ? 'Eliminar permanentemente' : 'Mover a papelera'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Detalles del Producto</DialogTitle>
+            <DialogDescription>Información resumida del producto seleccionado</DialogDescription>
+          </DialogHeader>
+          {selectedProduct && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-1">
+                <div className="relative w-full aspect-square rounded-md overflow-hidden">
+                  <Image src={selectedProduct.image} alt={selectedProduct.name} fill className="object-cover" />
+                </div>
+              </div>
+              <div className="sm:col-span-2 space-y-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-semibold">{selectedProduct.name}</h3>
+                  <Badge variant="outline" className="capitalize">
+                    {selectedProduct.category}
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">{selectedProduct.description}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground">Precio</span>
+                    <div className="text-base font-medium">${selectedProduct.price.toFixed(2)}</div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground">Stock</span>
+                    <div className={selectedProduct.stock < 10 ? 'text-red-600 font-medium' : 'text-green-600'}>{selectedProduct.stock}</div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs text-muted-foreground">Estado</span>
+                    <Badge variant={selectedProduct.isActive ? 'default' : 'secondary'}>{selectedProduct.isActive ? 'Activo' : 'Inactivo'}</Badge>
+                  </div>
+                  {selectedProduct.sale && (
+                    <div className="space-y-1">
+                      <span className="text-xs text-muted-foreground">Promoción</span>
+                      <Badge variant="destructive">Oferta</Badge>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
+              Cerrar
             </Button>
           </DialogFooter>
         </DialogContent>

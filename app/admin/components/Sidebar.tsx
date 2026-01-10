@@ -3,13 +3,14 @@
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, ShoppingCart, Package, Users, FileText, Percent, Settings, HelpCircle, Link as LinkIcon } from 'lucide-react'
+import { LayoutDashboard, ShoppingCart, Package, Users, FileText, Percent, Settings, HelpCircle, Link as LinkIcon, Layers } from 'lucide-react'
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'Panel de Control', href: '/admin' },
   { icon: ShoppingCart, label: 'Órdenes', href: '/admin/orders' },
   { icon: Package, label: 'Productos', href: '/admin/products' },
-  { icon: Users, label: 'Clientes', href: '/admin/customers' },
+  { icon: Layers, label: 'Categorías', href: '/admin/categories' },
+  { icon: Users, label: 'Usuarios', href: '/admin/users' },
   { icon: FileText, label: 'Reportes', href: '/admin/reports' },
   { icon: Percent, label: 'Descuentos', href: '/admin/discounts' },
 ]

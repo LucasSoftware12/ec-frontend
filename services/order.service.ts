@@ -4,6 +4,40 @@ import { useAuthStore } from '@/store/useAuthStore'
 const API_URL = 'http://localhost:8080'
 
 export const OrderService = {
+  async getMyOrders(params: OrderParams = {}): Promise<OrderResponse> {
+    try {
+      const query = new URLSearchParams()
+      if (params.page) query.append('page', params.page.toString())
+      if (params.limit) query.append('limit', params.limit.toString())
+      if (params.search) query.append('search', params.search)
+      if (params.status && params.status !== 'all') query.append('status', params.status)
+
+      const token = useAuthStore.getState().accessToken
+
+      const response = await fetch(`${API_URL}/order/user/my-orders?${query.toString()}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch my orders')
+      }
+
+      const result = await response.json()
+
+      return {
+        orders: result.data || [],
+        total: result.meta?.total || 0,
+        page: result.meta?.page || 1,
+        lastPage: result.meta?.lastPage || 1,
+      }
+    } catch (error) {
+      console.error('Error fetching my orders:', error)
+      throw error
+    }
+  },
+
   async getAll(params: OrderParams = {}): Promise<OrderResponse> {
     try {
       const query = new URLSearchParams()
