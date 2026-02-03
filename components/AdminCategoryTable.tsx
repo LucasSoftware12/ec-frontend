@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { MoreHorizontal, Pencil, Trash, Search, Plus, RefreshCcw, CheckCircle, XCircle } from 'lucide-react'
+import { MoreHorizontal, Pencil, Trash, Search, Plus, RefreshCcw, CheckCircle, XCircle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CategoryService, Category } from '@/services/category.service'
@@ -20,6 +20,11 @@ export default function AdminCategoryTable() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('active')
+
+  // Pagination states (matching ProductTable)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [lastPage, setLastPage] = useState(1)
 
   // Actions
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -37,8 +42,20 @@ export default function AdminCategoryTable() {
   const fetchCategories = async () => {
     setLoading(true)
     try {
+      // Adjusted to use mock pagination logic for now as CategoryService.getAll returns array normally
       const data = await CategoryService.getAll({ deleted: activeTab === 'deleted' })
-      setCategories(data)
+      
+      // Filter by search client-side
+      const filtered = data.filter(
+        (cat) => cat.name.toLowerCase().includes(search.toLowerCase()) || (cat.description && cat.description.toLowerCase().includes(search.toLowerCase()))
+      )
+      
+      setTotal(filtered.length)
+      setLastPage(Math.ceil(filtered.length / 10) || 1)
+      
+      // Manual pagination for client-side display
+      const paginated = filtered.slice((page - 1) * 10, page * 10)
+      setCategories(paginated)
     } catch (error) {
       console.error('Error fetching categories:', error)
       toast({
@@ -53,13 +70,7 @@ export default function AdminCategoryTable() {
 
   useEffect(() => {
     fetchCategories()
-  }, [activeTab])
-
-  // Filter categories client-side
-  const filteredCategories = categories.filter(
-    (cat) => cat.name.toLowerCase().includes(search.toLowerCase()) || (cat.description && cat.description.toLowerCase().includes(search.toLowerCase()))
-  )
-  const visibleCategories = filteredCategories
+  }, [activeTab, search, page])
 
   const handleDeleteClick = (id: string) => {
     setDeleteId(id)
@@ -191,24 +202,43 @@ export default function AdminCategoryTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar categorías..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+      {/* Header Actions */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-end items-center">
+        <div className="flex gap-2">
+          <Button onClick={handleCreateClick}>
+            <Plus className="mr-2 h-4 w-4" /> Nueva Categoría
+          </Button>
         </div>
-        <Button onClick={handleCreateClick}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nueva Categoría
-        </Button>
       </div>
 
-      <Tabs defaultValue="active" value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList>
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-lg border shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+          <Input 
+            placeholder="Buscar categorías..." 
+            value={search} 
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }} 
+            className="pl-8 w-full" 
+          />
+        </div>
+        {/* Placeholder to match spacing of other tables if needed, or leave as is if flex-1 fills it */}
+      </div>
+
+      <Tabs defaultValue="active" value={activeTab} onValueChange={(v) => {
+        setActiveTab(v)
+        setPage(1)
+      }} className="w-full">
+        <TabsList className="mb-4">
           <TabsTrigger value="active">Activos</TabsTrigger>
           <TabsTrigger value="deleted">Papelera</TabsTrigger>
         </TabsList>
 
-        <div className="rounded-md border mt-4">
+        {/* Table Container */}
+        <div className="bg-white rounded-lg border overflow-hidden shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -222,18 +252,18 @@ export default function AdminCategoryTable() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">
+                  <TableCell colSpan={activeTab === 'deleted' ? 4 : 4} className="h-24 text-center">
                     Cargando...
                   </TableCell>
                 </TableRow>
-              ) : visibleCategories.length === 0 ? (
+              ) : categories.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">
+                  <TableCell colSpan={activeTab === 'deleted' ? 4 : 4} className="h-24 text-center">
                     No se encontraron categorías.
                   </TableCell>
                 </TableRow>
               ) : (
-                visibleCategories.map((category) => (
+                categories.map((category) => (
                   <TableRow key={category.id}>
                     <TableCell className="font-medium">{category.name}</TableCell>
                     <TableCell>{category.description || '-'}</TableCell>
@@ -295,6 +325,34 @@ export default function AdminCategoryTable() {
               )}
             </TableBody>
           </Table>
+
+          {/* Standardized Pagination Footer */}
+          <div className="flex items-center justify-between p-4 border-t">
+            <div className="text-sm text-gray-500">
+              Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} resultados
+            </div>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setPage((p) => Math.max(1, p - 1))} 
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium">
+                Página {page} de {lastPage}
+              </span>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setPage((p) => Math.min(lastPage, p + 1))} 
+                disabled={page === lastPage}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       </Tabs>
 
@@ -308,16 +366,16 @@ export default function AdminCategoryTable() {
           <form onSubmit={saveCreate}>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="create-name" className="text-right">
+                <Label htmlFor="create-name" className="text-right text-sm">
                   Nombre
                 </Label>
                 <Input id="create-name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="col-span-3" required />
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="create-desc" className="text-right">
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label htmlFor="create-desc" className="text-right text-sm pt-2">
                   Descripción
                 </Label>
-                <Textarea id="create-desc" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="col-span-3" />
+                <Textarea id="create-desc" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="col-span-3 min-h-[100px]" />
               </div>
             </div>
             <DialogFooter>

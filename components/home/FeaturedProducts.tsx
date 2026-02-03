@@ -10,32 +10,35 @@ const FeaturedProducts = async () => {
   const featuredProducts = products.slice(0, 4); 
 
   return (
-    <section className="py-16 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center space-y-4 mb-12">
-          <h2 className="text-3xl lg:text-4xl font-bold">Productos Destacados</h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Descubre nuestra selección especial de productos más populares y con mejores ofertas
-          </p>
+    <section className="py-24 bg-[#0f1117] relative">
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0f1117] to-[#1a1d26]/50 pointer-events-none"></div>
+      
+      <div className="container mx-auto px-4 relative z-10">
+        <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+          <div className="space-y-4 max-w-2xl">
+            <h2 className="text-3xl lg:text-5xl font-bold text-white tracking-tight">
+              Productos <span className="text-cyan-400">Destacados</span>
+            </h2>
+            <p className="text-gray-400 text-lg">
+              Equípate con lo mejor. Nuestra selección premium de hardware y accesorios para el gamer exigente.
+            </p>
+          </div>
+          <Link href="/products">
+            <Button variant="outline" className="border-gray-700 bg-[#1a1d26] text-white hover:bg-[#252833] hover:text-cyan-400 hover:border-cyan-500/50">
+              Ver Todo el Catálogo
+            </Button>
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
           {featuredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
           {featuredProducts.length === 0 && (
-            <div className="col-span-full text-center text-muted-foreground">
-              Cargando productos destacados...
+            <div className="col-span-full text-center py-20 bg-[#1a1d26] rounded-2xl border border-dashed border-gray-800">
+              <p className="text-gray-500 text-lg">Cargando la mejor selección...</p>
             </div>
           )}
-        </div>
-
-        <div className="text-center mt-12">
-          <Link href="/products">
-            <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
-              Ver Todos los Productos
-            </Button>
-          </Link>
         </div>
       </div>
     </section>

@@ -55,7 +55,6 @@ export default function AdminUserTable() {
 
       const data = await UserService.getAll(params)
 
-      // Handle different response structures
       if (Array.isArray(data)) {
         setUsers(data)
         setTotal(data.length)
@@ -142,6 +141,11 @@ export default function AdminUserTable() {
 
   const handleEditClick = (user: User) => {
     setEditingUser(user)
+    setEditFormData({
+      name: user.name || '',
+      role: (user.role as 'ADMIN' | 'USER') || 'USER',
+      isActive: user.isActive,
+    })
     setEditDialogOpen(true)
   }
 
@@ -150,13 +154,7 @@ export default function AdminUserTable() {
     if (!editingUser) return
 
     try {
-      const form = e.target as HTMLFormElement
-      const name = (form.elements.namedItem('name') as HTMLInputElement).value
-      const role = (form.elements.namedItem('role') as HTMLInputElement).value as 'ADMIN' | 'USER'
-      const isActive = (form.elements.namedItem('isActive') as HTMLInputElement).checked
-
-      await UserService.update(editingUser.id, { name, role, isActive })
-
+      await UserService.update(editingUser.id, editFormData)
       toast({
         title: 'Usuario actualizado',
         description: 'Los datos del usuario han sido actualizados',
@@ -192,13 +190,32 @@ export default function AdminUserTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar por nombre o email..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+      {/* Header Actions */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-end items-center">
+        <div className="flex gap-2">
+          {/* Reservation for future global user actions */}
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <Select value={role} onValueChange={setRole}>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-lg border shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+          <Input 
+            placeholder="Buscar por nombre o email..." 
+            value={search} 
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }} 
+            className="pl-8 w-full" 
+          />
+        </div>
+        <div className="flex-none">
+          <Select value={role} onValueChange={(v) => {
+            setRole(v)
+            setPage(1)
+          }}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Filtrar por rol" />
             </SelectTrigger>
@@ -211,13 +228,16 @@ export default function AdminUserTable() {
         </div>
       </div>
 
-      <Tabs defaultValue="active" value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList>
+      <Tabs defaultValue="active" value={activeTab} onValueChange={(v) => {
+        setActiveTab(v)
+        setPage(1)
+      }} className="w-full">
+        <TabsList className="mb-4">
           <TabsTrigger value="active">Activos</TabsTrigger>
           <TabsTrigger value="deleted">Papelera</TabsTrigger>
         </TabsList>
 
-        <div className="rounded-md border mt-4">
+      <div className="bg-white rounded-lg border overflow-hidden shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -233,13 +253,13 @@ export default function AdminUserTable() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     Cargando...
                   </TableCell>
                 </TableRow>
-              ) : !users || !Array.isArray(users) || users.length === 0 ? (
+              ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     No se encontraron usuarios.
                   </TableCell>
                 </TableRow>
@@ -268,7 +288,6 @@ export default function AdminUserTable() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-
                           {activeTab === 'active' ? (
                             <>
                               <DropdownMenuItem onClick={() => handleEditClick(user)}>
@@ -306,24 +325,26 @@ export default function AdminUserTable() {
               )}
             </TableBody>
           </Table>
+
+          {/* Pagination Footer */}
+          <div className="flex items-center justify-between p-4 border-t">
+            <div className="text-sm text-gray-500">
+              Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} resultados
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium">
+                Página {page} de {lastPage}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page === lastPage}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       </Tabs>
-
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="text-sm text-muted-foreground">
-          Página {page} de {lastPage} ({total} usuarios)
-        </div>
-        <div className="space-x-2">
-          <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-            <ChevronLeft className="h-4 w-4" />
-            Anterior
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page === lastPage}>
-            Siguiente
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>

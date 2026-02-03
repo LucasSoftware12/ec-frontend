@@ -2,36 +2,53 @@ import LoginForm from "./LoginForm";
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex">
-      {/* Left Section with Background Image - Mantenido del diseño original */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-900 relative">
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{
-            backgroundImage: "url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1080&q=80')"
-          }}
-        ></div>
-        <div className="relative z-10 flex flex-col justify-center items-center text-white px-16">
-          <h1 className="text-4xl font-bold mb-6 text-center">Bienvenido a EcommerStore</h1>
-          <p className="text-xl text-center">Tu destino para las mejores compras en línea</p>
+    <div className="min-h-screen flex bg-[#0f1117] text-white">
+      {/* Left Column: Form Section */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 sm:px-12 lg:px-16 xl:px-24 relative z-10">
+        <div className="w-full max-w-md mx-auto space-y-8 animate-in slide-in-from-left-4 duration-700 fade-in">
+          
+          {/* Logo / Brand Header */}
+          <div className="flex flex-col space-y-2">
+            <div className="h-10 w-10 bg-gradient-to-tr from-blue-600 to-cyan-400 rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-blue-500/20">
+              <span className="text-xl font-bold text-white">S</span>
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              Bienvenido de nuevo
+            </h1>
+            <p className="text-gray-400">
+              Accede al panel de control de tu tienda
+            </p>
+          </div>
+
+          <LoginForm />
+
+          <p className="text-center text-xs text-gray-500 pt-8">
+            &copy; {new Date().getFullYear()} Store Inc. Todos los derechos reservados.
+          </p>
         </div>
       </div>
 
-      {/* Right Section with Login Form - Adaptado al nuevo diseño */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center px-4 sm:px-6 lg:px-8 bg-gray-50">
-        <div className="w-full max-w-md space-y-8 p-8 bg-white rounded-xl shadow-lg">
-          <div className="text-center">
-            <div className="mx-auto h-12 w-12 bg-blue-600 rounded-full flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-            </div>
-            <h2 className="mt-6 text-3xl font-bold text-gray-900">Bienvenido de vuelta</h2>
-            <p className="mt-2 text-gray-600">Inicia sesión en tu cuenta</p>
+      {/* Right Column: Visual Section */}
+      <div className="hidden lg:block lg:w-1/2 relative bg-gray-900 overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-overlay"
+          style={{
+            backgroundImage: "url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop')"
+          }}
+        ></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/40 to-[#0f1117]"></div>
+        
+        {/* Decorative Elements */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12 z-20">
+          <div className="space-y-4 max-w-lg backdrop-blur-sm bg-black/10 p-8 rounded-2xl border border-white/5 shadow-2xl">
+            <h2 className="text-3xl font-bold text-white">Potencia tu Infraestructura</h2>
+            <p className="text-lg text-gray-300">
+              Gestiona tu inventario, pedidos y clientes con la plataforma más avanzada del mercado.
+            </p>
           </div>
-          <LoginForm />
         </div>
       </div>
     </div>
   );
 }
+

@@ -1,17 +1,86 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useCartStore } from '@/store/useCartStore'
 import { useCheckoutStore } from '@/store/useCheckoutStore'
+import { useAuthStore } from '@/store/useAuthStore'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import MercadoPagoButton from '@/components/checkout/MercadoPagoButton'
 import { Separator } from '@/components/ui/separator'
+import { OrderService } from '@/services/order.service'
+import { useToast } from '@/hooks/use-toast'
 
 export default function StepConfirmation() {
   const { items, total } = useCartStore()
   const { formData, paymentMethod, setStep } = useCheckoutStore()
+  const { user } = useAuthStore()
 
   const totalWithTax = total * 1.1
-  const orderId = useMemo(() => `order-${Date.now()}`, [])
+  // State for order creation
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false)
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null)
+  const { toast } = useToast()
+
+
+
+  const handleCreateOrder = async () => {
+    console.log('StepConfirmation starting handleCreateOrder...')
+    console.log('formData in store:', formData)
+    console.log('paymentMethod in store:', paymentMethod)
+
+    setIsCreatingOrder(true)
+    try {
+      const orderData = {
+        items: items.map(item => ({
+          sku: item.product.id,
+          productId: item.product.id,
+          name: item.product.name,
+          image: item.product.image,
+          unitPrice: Math.round(item.product.price * 100), // Convert to cents
+          quantity: item.quantity
+        })),
+        shippingAddress: `${formData.address}, ${formData.city}, ${formData.postalCode}`,
+        notes: `Cliente: ${formData.name || user?.name} (${formData.email || user?.email}) - Tel: ${formData.phone}`,
+        
+        // New fields - Using user fallback if formData is missing (e.g. due to disabled fields in StepInfo)
+        fullName: formData.name || user?.name || '',
+        email: formData.email || user?.email || '',
+        phone: formData.phone || '',
+        address: formData.address || '',
+        city: formData.city || '',
+        province: formData.province || '', 
+        country: 'Argentina', 
+        postalCode: formData.postalCode || '',
+        dni: formData.dni || '',
+        paymentMethod: paymentMethod,
+
+        shippingTotal: 0,
+        taxTotal: Math.round(total * 0.1 * 100), // Convert to cents
+        discountTotal: 0,
+        currency: 'ARS'
+      }
+
+      console.log('SENDING orderData to backend:', orderData)
+
+      const order = await OrderService.createOrder(orderData)
+      console.log('Order created successfully, received:', order)
+      setCreatedOrderId(order.id)
+      
+      toast({
+        title: "Orden creada",
+        description: "Tu orden ha sido registrada correctamente. Procede al pago.",
+      })
+
+    } catch (error) {
+      console.error('Error creating order:', error)
+      toast({
+        variant: "destructive",
+        title: "Error al crear la orden",
+        description: "Hubo un problema al procesar tu pedido. Intenta nuevamente.",
+      })
+    } finally {
+      setIsCreatingOrder(false)
+    }
+  }
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-none border-0 sm:border sm:shadow-sm">
@@ -71,24 +140,42 @@ export default function StepConfirmation() {
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
         <div className="w-full flex justify-between">
-            <Button variant="outline" onClick={() => setStep(2)}>
+            <Button variant="outline" onClick={() => setStep(2)} disabled={isCreatingOrder || !!createdOrderId}>
             Anterior
             </Button>
         </div>
         
-        <div className="w-full">
-            {paymentMethod === 'mercadopago' && (
-            <MercadoPagoButton 
-                orderId={orderId}
-                amount={Number(totalWithTax.toFixed(2))}
-                items={items}
-                payer={{
-                    name: formData.name,
-                    email: formData.email
-                }}
-            />
-            )}
-        </div>
+        {!createdOrderId ? (
+             <Button 
+             className="w-full bg-primary hover:bg-primary/90" 
+             size="lg" 
+             onClick={handleCreateOrder} 
+             disabled={isCreatingOrder}
+           >
+             {isCreatingOrder ? (
+                 <>Created Order...</>
+             ) : (
+                 <>Confirmar Pedido</>
+             )}
+           </Button>
+        ) : (
+            <div className="w-full space-y-4">
+                <div className="bg-green-50 text-green-700 p-4 rounded-md text-center text-sm">
+                    ¡Orden #{createdOrderId.slice(0, 8)} creada! Finaliza el pago abajo.
+                </div>
+                {paymentMethod === 'mercadopago' && (
+                <MercadoPagoButton 
+                    orderId={createdOrderId}
+                    amount={Number(totalWithTax.toFixed(2))}
+                    items={items}
+                    payer={{
+                        name: formData.name,
+                        email: formData.email
+                    }}
+                />
+                )}
+            </div>
+        )}
       </CardFooter>
     </Card>
   )

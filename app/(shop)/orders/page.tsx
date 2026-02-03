@@ -35,6 +35,7 @@ export default function MyOrdersPage() {
   const [lastPage, setLastPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [dateFilter, setDateFilter] = useState<string>('all')
 
   // Auth check
   useEffect(() => {
@@ -46,11 +47,27 @@ export default function MyOrdersPage() {
   const fetchOrders = async () => {
     setLoading(true)
     try {
+      let fromDate: string | undefined
+      if (dateFilter === '30days') {
+        const d = new Date()
+        d.setDate(d.getDate() - 30)
+        fromDate = d.toISOString()
+      } else if (dateFilter === '3months') {
+        const d = new Date()
+        d.setMonth(d.getMonth() - 3)
+        fromDate = d.toISOString()
+      } else if (dateFilter === 'year') {
+        const d = new Date()
+        d.setFullYear(d.getFullYear() - 1)
+        fromDate = d.toISOString()
+      }
+
       const data = await OrderService.getMyOrders({
         page,
         limit: 10,
         search,
         status: statusFilter === 'all' ? undefined : statusFilter,
+        fromDate,
       })
       setOrders(data.orders)
       setTotal(data.total)
@@ -169,6 +186,18 @@ export default function MyOrdersPage() {
             <SelectItem value="SHIPPED">Enviado</SelectItem>
             <SelectItem value="DELIVERED">Entregado</SelectItem>
             <SelectItem value="CANCELLED">Cancelado</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={dateFilter} onValueChange={setDateFilter}>
+          <SelectTrigger className="w-full md:w-[200px]">
+            <SelectValue placeholder="Período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todo el historial</SelectItem>
+            <SelectItem value="30days">Últimos 30 días</SelectItem>
+            <SelectItem value="3months">Últimos 3 meses</SelectItem>
+            <SelectItem value="year">Último año</SelectItem>
           </SelectContent>
         </Select>
       </div>

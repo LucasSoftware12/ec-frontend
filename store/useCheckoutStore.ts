@@ -8,8 +8,11 @@ interface CheckoutState {
     email: string
     address: string
     city: string
+    province: string
+    country: string
     postalCode: string
     phone: string
+    dni: string
   }
   paymentMethod: string
   
@@ -28,8 +31,11 @@ export const useCheckoutStore = create<CheckoutState>()(
         email: '',
         address: '',
         city: '',
+        province: '',
+        country: 'Argentina',
         postalCode: '',
-        phone: ''
+        phone: '',
+        dni: ''
       },
       paymentMethod: 'mercadopago',
 
@@ -45,8 +51,11 @@ export const useCheckoutStore = create<CheckoutState>()(
           email: '',
           address: '',
           city: '',
+          province: '',
+          country: 'Argentina',
           postalCode: '',
-          phone: ''
+          phone: '',
+          dni: ''
         },
         paymentMethod: 'mercadopago'
       })

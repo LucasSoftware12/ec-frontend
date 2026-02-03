@@ -41,6 +41,7 @@ export interface ProductParams {
   categoryId?: string
   isActive?: boolean | 'all'
   deleted?: boolean
+  featured?: boolean
 }
 
 export const ProductService = {
@@ -99,6 +100,24 @@ export const ProductService = {
     } catch (error) {
       console.error('Error fetching products:', error)
       return { products: [], total: 0, page: 1, lastPage: 1 }
+    }
+  },
+
+  async getCategories(): Promise<any[]> {
+    try {
+      const response = await fetch(`${API_URL}/category`, {
+        cache: 'no-store',
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch categories')
+      }
+
+      const data = await response.json()
+      return data.categories || []
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+      return []
     }
   },
 

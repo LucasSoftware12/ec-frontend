@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { OrderService } from '@/services/order.service'
-import { Order, OrderStatus } from '@/types/order'
+import { Order, OrderStatus, OrderItem } from '@/types/order'
+import { Product } from '@/types/product'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
@@ -22,7 +23,8 @@ import {
   MapPin, 
   CreditCard,
   Truck,
-  ShoppingBag
+  ShoppingBag,
+  RefreshCw
 } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -186,12 +188,22 @@ export default function OrderPage({ params }: { params: { id: string } }) {
             Realizada el {format(new Date(order.createdAt), "d 'de' MMMM, yyyy 'a las' HH:mm", { locale: es })}
           </p>
         </div>
-        {order.status === 'SHIPPED' && (
-          <Button>
-            <Truck className="mr-2 h-4 w-4" />
-            Seguir Envío
-          </Button>
-        )}
+        <div className="flex items-center gap-3">
+          {(order.status === 'DELIVERED' || order.status === 'PAID') && (
+            <Button onClick={() => handleBuyAgain(order.items)} variant="outline">
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Comprar Nuevamente
+            </Button>
+          )}
+          {order.status === 'SHIPPED' && order.trackingUrl && (
+            <Button asChild>
+              <Link href={order.trackingUrl} target="_blank">
+                <Truck className="mr-2 h-4 w-4" />
+                Seguir Envío
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-8 md:grid-cols-3">

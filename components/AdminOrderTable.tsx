@@ -129,15 +129,32 @@ export default function AdminOrderTable() {
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-white p-4 rounded-lg border shadow-sm">
-        <div className="relative w-full md:w-96">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-          <Input placeholder="Buscar por ID de orden o usuario..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+      {/* Header Actions */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-end items-center">
+        <div className="flex gap-2">
+          {/* Reservation for future global order actions */}
+        </div>
+      </div>
+
+      {/* Filters - Standardized */}
+      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-lg border shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+          <Input 
+            placeholder="Buscar por ID de orden o usuario..." 
+            value={search} 
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }} 
+            className="pl-8 w-full" 
+          />
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <Filter className="h-4 w-4 text-gray-500" />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={(v) => {
+            setStatusFilter(v)
+            setPage(1)
+          }}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Estado" />
             </SelectTrigger>
@@ -153,14 +170,14 @@ export default function AdminOrderTable() {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-md border bg-white shadow-sm">
+      {/* Table - Standardized Wrapper */}
+      <div className="rounded-lg border bg-white overflow-hidden shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[100px]">Orden #</TableHead>
               <TableHead>Fecha</TableHead>
-              <TableHead>Usuario</TableHead>
+              <TableHead>Cliente</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -184,8 +201,11 @@ export default function AdminOrderTable() {
                 <TableRow key={order.id}>
                   <TableCell className="font-medium font-mono text-xs">{order.id.substring(0, 8)}...</TableCell>
                   <TableCell>{format(new Date(order.createdAt), 'dd MMM yyyy', { locale: es })}</TableCell>
-                  <TableCell className="max-w-[150px] truncate" title={order.userId}>
-                    {order.userId}
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{order.fullName || 'Sin Nombre'}</span>
+                      <span className="text-xs text-gray-500">{order.email || order.userId}</span>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className={`${getStatusColor(order.status)} flex w-fit items-center`}>
@@ -238,22 +258,33 @@ export default function AdminOrderTable() {
             )}
           </TableBody>
         </Table>
-      </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between py-4">
-        <div className="text-sm text-muted-foreground">
-          Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} órdenes
-        </div>
-        <div className="space-x-2">
-          <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-            <ChevronLeft className="h-4 w-4" />
-            Anterior
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page === lastPage}>
-            Siguiente
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+        {/* Standardized Pagination Footer */}
+        <div className="flex items-center justify-between p-4 border-t bg-white">
+          <div className="text-sm text-gray-500">
+            Mostrando {(page - 1) * 10 + 1} a {Math.min(page * 10, total)} de {total} resultados
+          </div>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setPage((p) => Math.max(1, p - 1))} 
+              disabled={page === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm font-medium">
+              Página {page} de {lastPage}
+            </span>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))} 
+              disabled={page === lastPage}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -282,6 +313,42 @@ export default function AdminOrderTable() {
                 <div className="col-span-2">
                   <p className="text-xs text-gray-500 uppercase font-semibold">ID de Usuario</p>
                   <p className="text-sm font-mono text-gray-700 break-all">{selectedOrder.userId}</p>
+                </div>
+              </div>
+
+              {/* Customer Info */}
+              <div>
+                <h3 className="text-sm font-semibold mb-3 flex items-center">
+                  <Eye className="w-4 h-4 mr-2" />
+                  Información del Cliente
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border rounded-lg p-4 bg-white shadow-sm">
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">Nombre Completo</p>
+                    <p className="text-sm font-medium">{selectedOrder.fullName || 'No especificado'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">Email</p>
+                    <p className="text-sm font-medium">{selectedOrder.email || 'No especificado'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">Teléfono</p>
+                    <p className="text-sm font-medium">{selectedOrder.phone || 'No especificado'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">DNI/ID</p>
+                    <p className="text-sm font-medium font-mono">{selectedOrder.dni || 'No especificado'}</p>
+                  </div>
+                  <div className="col-span-1 md:col-span-2 space-y-1 border-t pt-2">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">Dirección de Envío</p>
+                    <p className="text-sm font-medium">
+                      {selectedOrder.address}, {selectedOrder.city}, {selectedOrder.province}, {selectedOrder.country} ({selectedOrder.postalCode})
+                    </p>
+                  </div>
+                  <div className="col-span-1 md:col-span-2 space-y-1 border-t pt-2">
+                    <p className="text-xs text-muted-foreground uppercase font-medium">ID de Usuario (Sistema)</p>
+                    <p className="text-xs font-mono text-gray-400 break-all">{selectedOrder.userId}</p>
+                  </div>
                 </div>
               </div>
 

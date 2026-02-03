@@ -4,8 +4,9 @@ import AdminCategoryTable from '@/components/AdminCategoryTable'
 export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Gestión de Categorías</h1>
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">Gestión de Categorías</h1>
+        <p className="text-gray-500 mt-1">Organiza tus productos en categorías lógicas para los clientes</p>
       </div>
       <AdminCategoryTable />
     </div>

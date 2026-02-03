@@ -61,7 +61,7 @@ export default function MercadoPagoButton({ orderId, amount, items, payer }: { o
             console.error('Wallet Brick error:', error)
             toast({
               title: 'Error de carga',
-              description: 'No se pudo cargar la billetera de pagos.',
+              description: `No se pudo cargar la billetera de pagos. ${error?.message || ''}`,
               variant: 'destructive',
             })
           }}

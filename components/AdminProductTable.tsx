@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { MoreHorizontal, Pencil, Trash, Eye, Plus, Search, ChevronLeft, ChevronRight, AlertTriangle, Download, RefreshCcw } from 'lucide-react'
+import { MoreHorizontal, Pencil, Trash, Eye, Plus, Search, ChevronLeft, ChevronRight, AlertTriangle, Download, RefreshCcw, Upload } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ProductService, ProductParams } from '@/services/product.service'
@@ -20,9 +20,11 @@ import { Badge } from '@/components/ui/badge'
 export default function AdminProductTable() {
   const router = useRouter()
   const { toast } = useToast()
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [importing, setImporting] = useState(false)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
@@ -176,12 +178,96 @@ export default function AdminProductTable() {
     }
   }
 
+  const handleImportCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setImporting(true)
+    const reader = new FileReader()
+
+    reader.onload = async (event) => {
+      try {
+        const text = event.target?.result as string
+        if (!text) throw new Error('El archivo está vacío')
+
+        const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '')
+        if (lines.length < 2) throw new Error('El archivo no tiene suficientes datos')
+
+        const headers = lines[0].split(',').map((h) => h.trim().toLowerCase())
+        const rows = lines.slice(1)
+
+        const requiredHeaders = ['nombre', 'precio', 'categoría']
+        const hasRequired = requiredHeaders.every((h) => headers.includes(h))
+
+        if (!hasRequired) {
+          throw new Error('Formato CSV inválido. Debe incluir: Nombre, Precio, Categoría')
+        }
+
+        let successCount = 0
+        let errorCount = 0
+
+        for (const row of rows) {
+          const values = row.split(',').map((v) => v.trim())
+          const productData: any = {}
+
+          headers.forEach((header, index) => {
+            const value = values[index]
+            if (header === 'nombre') productData.name = value
+            if (header === 'descripción' || header === 'descripcion') productData.description = value
+            if (header === 'precio') productData.price = parseFloat(value)
+            if (header === 'stock') productData.stock = parseInt(value, 10)
+            if (header === 'categoría' || header === 'categoria') productData.categoryName = value
+          })
+
+          if (productData.name && !isNaN(productData.price)) {
+            try {
+              await ProductService.create(productData)
+              successCount++
+            } catch (err) {
+              console.error('Error al importar fila:', row, err)
+              errorCount++
+            }
+          } else {
+            errorCount++
+          }
+        }
+
+        toast({
+          title: 'Importación finalizada',
+          description: `Se crearon ${successCount} productos con éxito. ${errorCount} errores.`,
+          variant: errorCount > 0 ? 'default' : 'default',
+        })
+        fetchProducts()
+      } catch (error: any) {
+        toast({
+          variant: 'destructive',
+          title: 'Error de importación',
+          description: error.message,
+        })
+      } finally {
+        setImporting(false)
+        if (fileInputRef.current) fileInputRef.current.value = ''
+      }
+    }
+
+    reader.readAsText(file)
+  }
+
   return (
     <div className="space-y-4">
       {/* Header Actions */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
-        <h1 className="text-2xl font-bold">Gestión de Productos</h1>
+      <div className="flex flex-col sm:flex-row gap-4 justify-end items-center">
         <div className="flex gap-2">
+          <input
+            type="file"
+            accept=".csv"
+            className="hidden"
+            ref={fileInputRef}
+            onChange={handleImportCSV}
+          />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={importing}>
+            <Upload className="mr-2 h-4 w-4" /> {importing ? 'Importando...' : 'Importar CSV'}
+          </Button>
           <Button variant="outline" onClick={handleExportCSV}>
             <Download className="mr-2 h-4 w-4" /> Exportar CSV
           </Button>
@@ -192,7 +278,7 @@ export default function AdminProductTable() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-lg border">
+      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-lg border shadow-sm">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
           <Input placeholder="Buscar por nombre..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
@@ -212,12 +298,12 @@ export default function AdminProductTable() {
       <Tabs defaultValue="active" value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-4">
           <TabsTrigger value="active">Activos</TabsTrigger>
-          <TabsTrigger value="deleted">Papelera</TabsTrigger>
-        </TabsList>
+        <TabsTrigger value="deleted">Papelera</TabsTrigger>
+      </TabsList>
 
-        {/* Table */}
-        <div className="bg-white rounded-lg border overflow-hidden">
-          <Table>
+      {/* Table */}
+      <div className="bg-white rounded-lg border overflow-hidden shadow-sm">
+        <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[80px]">Imagen</TableHead>

@@ -1,4 +1,4 @@
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED' | 'PAID' | 'FAILED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED' | 'PAID' | 'FAILED' | 'COMPLETED';
 
 export interface OrderItem {
   id: string;
@@ -22,9 +22,19 @@ export interface Order {
   currency: string;
   status: OrderStatus;
   notes?: string;
+  trackingUrl?: string;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  province?: string;
+  country?: string;
+  postalCode?: string;
+  dni?: string;
 }
 
 export interface OrderParams {
@@ -32,6 +42,8 @@ export interface OrderParams {
   limit?: number;
   status?: string;
   search?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 export interface OrderResponse {

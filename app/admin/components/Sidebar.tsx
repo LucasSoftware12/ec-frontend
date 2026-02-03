@@ -30,7 +30,7 @@ export const AdminSidebar = () => {
         <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
           <span className="text-white font-bold text-xl">E</span>
         </div>
-        <span className="text-xl font-bold text-gray-900 tracking-tight">EcommerceStore</span>
+        <span className="text-xl font-bold text-gray-900 tracking-tight">Store</span>
       </div>
 
       <nav className="flex-1 px-4 space-y-8 overflow-y-auto">

@@ -4,7 +4,7 @@ import ProductCard from '@/components/products/ProductCard'
 import { ProductService } from '@/services/product.service'
 
 export const metadata: Metadata = {
-  title: 'Productos - EcommerceStore',
+  title: 'Productos - Store',
   description: 'Descubre toda nuestra colección de productos de calidad con los mejores precios.',
 }
 
